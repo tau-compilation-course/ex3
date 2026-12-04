@@ -5,51 +5,57 @@ import symboltable.*;
 
 public class AstStmtIf extends AstStmt
 {
+	/****************************************************/
+	/* if (cond) { body } [else { elseBody }]           */
+	/* elseBody is null when there is no else branch    */
+	/****************************************************/
 	public AstExp cond;
 	public AstStmtList body;
+	public AstStmtList elseBody;
 
 	/*******************/
 	/*  CONSTRUCTOR(S) */
 	/*******************/
-	public AstStmtIf(AstExp cond, AstStmtList body)
+	public AstStmtIf(AstExp cond, AstStmtList body, AstStmtList elseBody, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (elseBody == null) System.out.print("====================== stmt -> IF ( exp ) { stmtList }\n");
+		if (elseBody != null) System.out.print("====================== stmt -> IF ( exp ) { stmtList } ELSE { stmtList }\n");
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.cond = cond;
 		this.body = body;
+		this.elseBody = elseBody;
+		this.lineNumber = lineNumber;
 	}
 
 	/****************************************************/
-	/* The printing message for an if statment AST node */
+	/* The printing message for an if statement AST node */
 	/****************************************************/
 	public void printMe()
 	{
-		/*************************************/
-		/* AST NODE TYPE = AST SUBSCRIPT VAR */
-		/*************************************/
-		System.out.print("AST NODE STMT IF\n");
+		System.out.print("AST NODE IF STMT\n");
 
-		/**************************************/
-		/* RECURSIVELY PRINT left + right ... */
-		/**************************************/
-		if (cond != null) cond.printMe();
-		if (body != null) body.printMe();
+		if (cond     != null) cond.printMe();
+		if (body     != null) body.printMe();
+		if (elseBody != null) elseBody.printMe();
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			"IF (left)\nTHEN right");
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (cond != null) AstGraphviz.getInstance().logEdge(serialNumber,cond.serialNumber);
-		if (body != null) AstGraphviz.getInstance().logEdge(serialNumber,body.serialNumber);
+				serialNumber,
+			elseBody == null ? "IF (left)\nTHEN right" : "IF\nTHEN\nELSE");
+
+		if (cond     != null) AstGraphviz.getInstance().logEdge(serialNumber,cond.serialNumber);
+		if (body     != null) AstGraphviz.getInstance().logEdge(serialNumber,body.serialNumber);
+		if (elseBody != null) AstGraphviz.getInstance().logEdge(serialNumber,elseBody.serialNumber);
 	}
 
 	public Type semantMe()

@@ -1,17 +1,32 @@
 package ast;
 
 import types.*;
+import symboltable.*;
 
 public class AstExpBinop extends AstExp
 {
-	int op;
+	/*************************************************/
+	/* Operator codes -- use these in the CUP file,  */
+	/* e.g. new AstExpBinop(e1, e2, AstExpBinop.PLUS, line) */
+	/*************************************************/
+	public static final int PLUS   = 0;
+	public static final int MINUS  = 1;
+	public static final int TIMES  = 2;
+	public static final int DIVIDE = 3;
+	public static final int LT     = 4;
+	public static final int GT     = 5;
+	public static final int EQ     = 6;
+	public static final int AND    = 7;
+	public static final int OR     = 8;
+
+	public int op;
 	public AstExp left;
 	public AstExp right;
-	
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstExpBinop(AstExp left, AstExp right, int op)
+	public AstExpBinop(AstExp left, AstExp right, int op, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
@@ -24,32 +39,45 @@ public class AstExpBinop extends AstExp
 		System.out.print("====================== exp -> exp BINOP exp\n");
 
 		/*******************************/
-		/* COPY INPUT DATA MENBERS ... */
+		/* COPY INPUT DATA MEMBERS ... */
 		/*******************************/
 		this.left = left;
 		this.right = right;
 		this.op = op;
+		this.lineNumber = lineNumber;
 	}
-	
+
+	/*********************************/
+	/* CONVERT op to a printable sop */
+	/*********************************/
+	public static String opToString(int op)
+	{
+		switch (op)
+		{
+			case PLUS:   return "+";
+			case MINUS:  return "-";
+			case TIMES:  return "*";
+			case DIVIDE: return "/";
+			case LT:     return "<";
+			case GT:     return ">";
+			case EQ:     return "=";
+			case AND:    return "and";
+			case OR:     return "or";
+			default:     return "?";
+		}
+	}
+
 	/*************************************************/
 	/* The printing message for a binop exp AST node */
 	/*************************************************/
 	public void printMe()
 	{
-		String sop="";
-		
-		/*********************************/
-		/* CONVERT OP to a printable sop */
-		/*********************************/
-		if (op == 0) {sop = "+";}
-		if (op == 1) {sop = "-";}
-		if (op == 3) {sop = "=";}
+		String sop = opToString(op);
 
-		/**********************************/
+		/*************************************/
 		/* AST NODE TYPE = AST BINOP EXP */
-		/*********************************/
+		/*************************************/
 		System.out.print("AST NODE BINOP EXP\n");
-		System.out.format("BINOP EXP(%s)\n",sop);
 
 		/**************************************/
 		/* RECURSIVELY PRINT left + right ... */
@@ -61,9 +89,9 @@ public class AstExpBinop extends AstExp
 		/* PRINT Node to AST GRAPHVIZ DOT file */
 		/***************************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
+				serialNumber,
 			String.format("BINOP(%s)",sop));
-		
+
 		/****************************************/
 		/* PRINT Edges to AST GRAPHVIZ DOT file */
 		/****************************************/
@@ -86,5 +114,4 @@ public class AstExpBinop extends AstExp
 		System.exit(0);
 		return null;
 	}
-
 }

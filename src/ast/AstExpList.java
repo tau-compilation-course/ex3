@@ -18,35 +18,34 @@ public class AstExpList extends AstNode
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (tail != null) System.out.print("====================== exps -> exp COMMA exps\n");
+		if (tail == null) System.out.print("====================== exps -> exp           \n");
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.head = head;
 		this.tail = tail;
+		if (head != null) this.lineNumber = head.lineNumber;
 	}
+
 	/*******************************************************/
-	/* The printing message for a expression list AST node */
+	/* The printing message for an expression list node    */
 	/*******************************************************/
 	public void printMe()
 	{
-		/********************************/
-		/* AST NODE TYPE = AST EXP LIST */
-		/********************************/
 		System.out.print("AST NODE EXP LIST\n");
 
-		/*************************************/
-		/* RECURSIVELY PRINT HEAD + TAIL ... */
-		/*************************************/
 		if (head != null) head.printMe();
 		if (tail != null) tail.printMe();
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
 		AstGraphviz.getInstance().logNode(
 				serialNumber,
 			"EXP\nLIST\n");
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
+
 		if (head != null) AstGraphviz.getInstance().logEdge(serialNumber,head.serialNumber);
 		if (tail != null) AstGraphviz.getInstance().logEdge(serialNumber,tail.serialNumber);
 	}

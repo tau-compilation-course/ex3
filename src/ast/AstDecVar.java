@@ -5,56 +5,56 @@ import symboltable.*;
 
 public class AstDecVar extends AstDec
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public String type;
+	/*****************************************/
+	/* type name [:= initValue] ;            */
+	/* initValue may be null, an exp, or an  */
+	/* AstExpNew (for "new T" / "new T[e]")  */
+	/*****************************************/
+	public AstType type;
 	public String name;
-	public AstExp initialValue;
-	
+	public AstExp initValue;
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstDecVar(String type, String name, AstExp initialValue)
+	public AstDecVar(AstType type, String name, AstExp initValue, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (initValue == null) System.out.format("====================== varDec -> type ID( %s ) SEMICOLON\n", name);
+		if (initValue != null) System.out.format("====================== varDec -> type ID( %s ) ASSIGN exp SEMICOLON\n", name);
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.type = type;
 		this.name = name;
-		this.initialValue = initialValue;
+		this.initValue = initValue;
+		this.lineNumber = lineNumber;
 	}
 
-	/************************************************************/
-	/* The printing message for a variable declaration AST node */
-	/************************************************************/
+	/***************************************************/
+	/* The printing message for a var dec AST node     */
+	/***************************************************/
 	public void printMe()
 	{
-		/****************************************/
-		/* AST NODE TYPE = AST VAR DECLARATION */
-		/***************************************/
-		if (initialValue != null) System.out.format("VAR-DEC(%s):%s := initialValue\n",name,type);
-		if (initialValue == null) System.out.format("VAR-DEC(%s):%s                \n",name,type);
+		System.out.format("AST NODE VAR DEC( %s )\n", name);
 
-		/**************************************/
-		/* RECURSIVELY PRINT initialValue ... */
-		/**************************************/
-		if (initialValue != null) initialValue.printMe();
+		if (type      != null) type.printMe();
+		if (initValue != null) initValue.printMe();
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("VAR\nDEC(%s)\n:%s",name,type));
+				serialNumber,
+			String.format("VAR\nDEC\n(%s)", name));
 
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (initialValue != null) AstGraphviz.getInstance().logEdge(serialNumber,initialValue.serialNumber);
-			
+		if (type      != null) AstGraphviz.getInstance().logEdge(serialNumber,type.serialNumber);
+		if (initValue != null) AstGraphviz.getInstance().logEdge(serialNumber,initValue.serialNumber);
 	}
 
 	public Type semantMe()
@@ -64,10 +64,10 @@ public class AstDecVar extends AstDec
 		/****************************/
 		/* [1] Check If Type exists */
 		/****************************/
-		t = SymbolTable.getInstance().find(type);
+		t = SymbolTable.getInstance().find(type.name);
 		if (t == null)
 		{
-			System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,type);
+			System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,type.name);
 			System.exit(0);
 		}
 		
@@ -89,5 +89,4 @@ public class AstDecVar extends AstDec
 		/************************************************************/
 		return null;		
 	}
-	
 }

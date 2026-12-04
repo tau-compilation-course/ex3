@@ -5,15 +5,15 @@
 /*************/
 /* USER CODE */
 /*************/
-   
+
 import java_cup.runtime.*;
 
 /******************************/
 /* DOLLAR DOLLAR - DON'T TOUCH! */
 /******************************/
-      
+
 %%
-   
+
 /************************************/
 /* OPTIONS AND DECLARATIONS SECTION */
 /************************************/
@@ -30,7 +30,7 @@ import java_cup.runtime.*;
 /********************************************************************/
 %line
 %column
-    
+
 /*******************************************************************************/
 /* Note that this has to be the EXACT same name of the class the CUP generates */
 /*******************************************************************************/
@@ -40,7 +40,7 @@ import java_cup.runtime.*;
 /* CUP compatibility mode interfaces with a CUP generated parser. */
 /******************************************************************/
 %cup
-   
+
 /****************/
 /* DECLARATIONS */
 /****************/
@@ -60,23 +60,66 @@ import java_cup.runtime.*;
 	/*******************************************/
 	/* Enable line number extraction from main */
 	/*******************************************/
-	public int getLine()    { return yyline + 1; }
+	public int getLine() { return yyline + 1; } 
 
 	/**********************************************/
 	/* Enable token position extraction from main */
 	/**********************************************/
-	public int getTokenStartPosition() { return yycolumn + 1; }
+	public int getTokenStartPosition() { return yycolumn + 1; } 
 %}
 
 /***********************/
 /* MACRO DECLARATIONS */
 /***********************/
 LineTerminator	= \r|\n|\r\n
-WhiteSpace		= {LineTerminator} | [ \t\f]
+WhiteSpace		= {LineTerminator} | [ \t]
 INTEGER			= 0 | [1-9][0-9]*
-ID				= [a-zA-Z]+
-STRING			= \"[a-z|A-Z]*\"
-   
+ID				= [a-zA-Z][a-zA-Z0-9]*
+STRING			= \"[a-zA-Z]*\"
+ARRAY 			= "array"
+CLASS 			= "class"
+EXTENDS 		= "extends"
+NEW 			= "new"
+NIL 			= "nil"
+IF 				= "if"
+ELSE 			= "else"
+WHILE 			= "while"
+RETURN 			= "return"
+TYPE_INT 		= "int"
+TYPE_STRING 	= "string"
+TYPE_VOID 		= "void"
+PLUS 			= "+"
+MINUS			= "-"
+TIMES			= "*"
+DIVIDE			= "/"
+EQ 				= "="
+LT 				= "<"
+GT 				= ">"
+AND 			= "and"
+OR 				= "or"
+LPAREN 			= "("
+RPAREN 			= ")"
+LBRACK 			= "["
+RBRACK 			= "]"
+LBRACE 			= "{"
+RBRACE 			= "}"
+COMMA 			= ","
+DOT 			= "."
+SEMICOLON 		= ";"
+ASSIGN 			= ":="
+
+LINE_COMMENT_CHAR	= [a-zA-Z0-9 \t\(\)\[\]\{\}\?\!\+\-\*\/\.\;]
+COMMENT_ROW		= "//"{LINE_COMMENT_CHAR}*{LineTerminator}
+COMMENT_ROW_BAD	= "//"[^\r\n]*{LineTerminator}
+
+COMMENT_BLOCK_BEGIN	= "/*"
+COMMENT_BLOCK_END	= "*/"
+COMMENT_CHAR 		= [a-zA-Z0-9\(\)\[\]\{\}\?\!\+\-\*\/\.\;] | {WhiteSpace}
+
+%state COMMENT_BLOCK
+
+
+
 /******************************/
 /* DOLLAR DOLLAR - DON'T TOUCH! */
 /******************************/
@@ -86,7 +129,7 @@ STRING			= \"[a-z|A-Z]*\"
 /************************************************************/
 /* LEXER matches regular expressions to actions (Java code) */
 /************************************************************/
-   
+
 /**************************************************************/
 /* YYINITIAL is the state at which the lexer begins scanning. */
 /* So these regular expressions will only be matched if the   */
@@ -94,30 +137,73 @@ STRING			= \"[a-z|A-Z]*\"
 /**************************************************************/
 
 <YYINITIAL> {
+{ARRAY}         { return symbol(TokenNames.ARRAY); }
+{CLASS}         { return symbol(TokenNames.CLASS); }
+{EXTENDS}       { return symbol(TokenNames.EXTENDS); }
+{NEW}           { return symbol(TokenNames.NEW); }
+{NIL}           { return symbol(TokenNames.NIL); }
+{IF}            { return symbol(TokenNames.IF); }
+{ELSE}          { return symbol(TokenNames.ELSE); }
+{WHILE}         { return symbol(TokenNames.WHILE); }
+{RETURN}        { return symbol(TokenNames.RETURN); }
+{TYPE_INT}      { return symbol(TokenNames.TYPE_INT); }
+{TYPE_STRING}   { return symbol(TokenNames.TYPE_STRING); }
+{TYPE_VOID}     { return symbol(TokenNames.TYPE_VOID); }
+{AND}           { return symbol(TokenNames.AND); }
+{OR}            { return symbol(TokenNames.OR); }
 
-"if"				{ return symbol(TokenNames.IF);}
-"="					{ return symbol(TokenNames.EQ);}
-"<"					{ return symbol(TokenNames.LT);}
-"."					{ return symbol(TokenNames.DOT);}
-"+"					{ return symbol(TokenNames.PLUS);}
-"-"					{ return symbol(TokenNames.MINUS);}
-"class"				{ return symbol(TokenNames.CLASS);}
-"return"			{ return symbol(TokenNames.RETURN);}
-"*"					{ return symbol(TokenNames.TIMES);}
-"/"					{ return symbol(TokenNames.DIVIDE);}
-":="				{ return symbol(TokenNames.ASSIGN);}
-"("					{ return symbol(TokenNames.LPAREN);}
-")"					{ return symbol(TokenNames.RPAREN);}
-"["					{ return symbol(TokenNames.LBRACK);}
-"]"					{ return symbol(TokenNames.RBRACK);}
-"{"					{ return symbol(TokenNames.LBRACE);}
-"}"					{ return symbol(TokenNames.RBRACE);}
-","					{ return symbol(TokenNames.COMMA);}
-";"					{ return symbol(TokenNames.SEMICOLON);}
-{ID}				{ return symbol(TokenNames.ID, yytext());}
-{INTEGER}			{ return symbol(TokenNames.INT, Integer.valueOf(yytext()));}
-{STRING}			{ return symbol(TokenNames.STRING, yytext());}
-{WhiteSpace}		{ /* just skip what was found, do nothing */ }
-{LineTerminator}	{ /* just skip what was found, do nothing */ }
-<<EOF>>				{ return symbol(TokenNames.EOF);}
+{PLUS}          { return symbol(TokenNames.PLUS); }
+{MINUS}         { return symbol(TokenNames.MINUS); }
+{TIMES}         { return symbol(TokenNames.TIMES); }
+{DIVIDE}        { return symbol(TokenNames.DIVIDE); }
+{LPAREN}        { return symbol(TokenNames.LPAREN); }
+{RPAREN}        { return symbol(TokenNames.RPAREN); }
+{LBRACK}        { return symbol(TokenNames.LBRACK); }
+{RBRACK}        { return symbol(TokenNames.RBRACK); }
+{LBRACE}        { return symbol(TokenNames.LBRACE); }
+{RBRACE}        { return symbol(TokenNames.RBRACE); }
+{COMMA}         { return symbol(TokenNames.COMMA); }
+{DOT}           { return symbol(TokenNames.DOT); }
+{SEMICOLON}     { return symbol(TokenNames.SEMICOLON); }
+{ASSIGN}        { return symbol(TokenNames.ASSIGN); }
+{EQ}            { return symbol(TokenNames.EQ); }
+{LT}            { return symbol(TokenNames.LT); }
+{GT}            { return symbol(TokenNames.GT); }
+
+
+{STRING} 			{ return symbol(TokenNames.STRING, yytext()); }
+0[0-9]+				{ throw new Error(); }
+{INTEGER}			{
+	int annoying_num_of_tal = Integer.valueOf(yytext()); 
+	if(annoying_num_of_tal > 32767 || annoying_num_of_tal < 0) throw new Error();
+ 	return symbol(TokenNames.INT, annoying_num_of_tal);
 }
+
+{ID}				{ return symbol(TokenNames.ID,     yytext());}
+{WhiteSpace}		{ /* just skip what was found, do nothing */ }
+
+{COMMENT_BLOCK_BEGIN} { yybegin(COMMENT_BLOCK);} 
+
+{COMMENT_ROW} {/* valid // comment that ends with a newline - skip */}
+{COMMENT_ROW_BAD} {throw new Error();}
+
+<<EOF>>				{ return symbol(TokenNames.EOF);}
+
+[^] 				{ throw new Error(); }
+}
+
+
+
+
+
+<COMMENT_BLOCK>{
+
+{COMMENT_BLOCK_END} { yybegin(YYINITIAL);}
+{COMMENT_CHAR} 		{}
+<<EOF>>				{ throw new Error();}
+[^] 				{ throw new Error(); }
+}
+
+
+
+

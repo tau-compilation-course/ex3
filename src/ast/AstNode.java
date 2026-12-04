@@ -8,7 +8,13 @@ public abstract class AstNode
 	/* a graphviz dot format of the AST ...    */
 	/*******************************************/
 	public int serialNumber;
-	
+
+	/*********************************************************/
+	/* The line number of the construct this node represents */
+	/* (needed for error reporting in semantic analysis)     */
+	/*********************************************************/
+	public int lineNumber;
+
 	/***********************************************/
 	/* The default message for an unknown AST node */
 	/***********************************************/

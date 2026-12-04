@@ -1,6 +1,7 @@
 package ast;
 
 import types.*;
+import symboltable.*;
 
 public class AstExpInt extends AstExp
 {
@@ -9,19 +10,27 @@ public class AstExpInt extends AstExp
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstExpInt(int value)
+	public AstExpInt(int value, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
 		System.out.format("====================== exp -> INT( %d )\n", value);
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.value = value;
+		this.lineNumber = lineNumber;
 	}
 
 	/************************************************/
-	/* The printing message for an INT EXP AST node */
+	/* The printing message for an int exp AST node */
 	/************************************************/
 	public void printMe()
 	{
@@ -30,11 +39,11 @@ public class AstExpInt extends AstExp
 		/*******************************/
 		System.out.format("AST NODE INT( %d )\n",value);
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
+		/*********************************/
+		/* Print to AST GRAPHVIZ DOT file */
+		/*********************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
+				serialNumber,
 			String.format("INT(%d)",value));
 	}
 

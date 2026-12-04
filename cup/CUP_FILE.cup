@@ -2,26 +2,33 @@
 /* IMPORT(S) */
 /*************/
 import java_cup.runtime.*;
+import java.io.PrintWriter;
 import ast.*;
 
-parser code 
+parser code
 {:
 	public Lexer lexer;
+	public PrintWriter fileWriter;
 
-	public Parser(Lexer lexer)
+	public Parser(Lexer lexer, PrintWriter fileWriter)
 	{
 		super(lexer);
 		this.lexer = lexer;
+		this.fileWriter = fileWriter;
 	}
+
+	/* write the result to the output file and stop */
+	public void fail(String result)
+	{
+		fileWriter.print(result);
+		fileWriter.close();
+		System.exit(0);
+	}
+
+	/* called by CUP on the first syntax error */
 	public void report_error(String message, Object info)
 	{
-		System.out.print("ERROR >> ");		
-		System.out.print("[");
-		System.out.print(lexer.getLine());
-		System.out.print(":");
-		System.out.print(lexer.getTokenStartPosition());
-		System.out.print("] ");		
-		System.exit(0);
+		fail("ERROR(" + lexer.getLine() + ")");
 	}
 :}
 
@@ -30,150 +37,175 @@ parser code
 /************************/
 scan with
 {:
-	Symbol s;
-	s = lexer.next_token();
-	System.out.print(s.sym);
-	if (s.value != null)
-	{
-		System.out.print("(");
-		System.out.print(s.value);
-		System.out.print(")");
-	}
-	System.out.print("\n");
-	return s; 
+	Symbol s = null;
+	try { s = lexer.next_token(); }
+	catch (Throwable e) { fail("ERROR"); }	/* lexical error: Error from JFlex or exception like NumberFormatException (Error extends Throwable)*/
+	if (s.sym == TokenNames.ERROR) fail("ERROR");	/* lexical error token */
+	return s;
 :};
 
 /*************/
 /* TERMINALS */
 /*************/
-terminal IF;
-terminal LT;
-terminal EQ;
-terminal DOT;
-terminal PLUS;
-terminal MINUS;
-terminal TIMES;
-terminal CLASS;
-terminal COMMA;
-terminal WHILE;
-terminal RETURN;
-terminal DIVIDE;
-terminal LPAREN;
-terminal RPAREN;
-terminal LBRACK;
-terminal RBRACK;
-terminal LBRACE;
-terminal RBRACE;
-terminal ASSIGN;
-terminal SEMICOLON;
+terminal LPAREN, RPAREN, LBRACK, RBRACK, LBRACE, RBRACE;
+terminal PLUS, MINUS, TIMES, DIVIDE, LT, GT, EQ, AND, OR;
+terminal COMMA, DOT, SEMICOLON, ASSIGN;
+terminal TYPE_INT, TYPE_STRING, TYPE_VOID;
+terminal CLASS, EXTENDS, ARRAY, NEW, NIL;
+terminal IF, ELSE, WHILE, RETURN;
+terminal ERROR;
 
-/*************/
-/* TERMINALS */
-/*************/
-terminal String ID;
 terminal Integer INT;
-terminal String STRING;
-terminal UMINUS;
+terminal String  ID;
+terminal String  STRING;
 
 /*****************/
 /* NON TERMINALS */
 /*****************/
-non terminal AstDec		dec;
-non terminal AstDecVar	varDec;
-non terminal AstDecFunc	funcDec;
-non terminal AstDecClass	classDec;
-non terminal AstDecList	decList;
+non terminal AstDecList         program;
+non terminal AstDec             dec;
+non terminal AstType            type;
+non terminal AstDecVar          varDec;
+non terminal AstDecFunc         funcDec;
+non terminal AstParamList       paramList;
+non terminal AstDecClass        classDec;
+non terminal AstDecList         cFieldList;
+non terminal AstDec             cField;
+non terminal AstDecArrayTypedef arrayTypedef;
+non terminal AstStmtList        stmtList;
+non terminal AstStmt            stmt;
+non terminal AstVar             var;
+non terminal AstExp             exp;
+non terminal AstExpNew          newExp;
+non terminal AstExpCall         callExp;
+non terminal AstExpList         callExpList;
 
-/*****************/
-/* NON TERMINALS */
-/*****************/
-non terminal AstExp exp;
-non terminal AstExpVar	varExp;
-non terminal AstExpCall	callExp;
-non terminal AstExpBinop	binopExp;
-non terminal AstExpList	expListComma;
+/***********************************************/
+/* OPERATOR PRECEDENCE (lowest to highest)     */
+/* operators on the same line share precedence */
+/***********************************************/
+precedence right    ASSIGN;
+precedence left     OR;
+precedence left     AND;
+precedence left     EQ;
+precedence left     LT, GT;
+precedence left     PLUS, MINUS;
+precedence left     TIMES, DIVIDE;
+precedence nonassoc LBRACK;
+precedence nonassoc LPAREN;
+precedence left     DOT;
 
-/*****************/
-/* NON TERMINALS */
-/*****************/
-non terminal AstStmt stmt;
-non terminal AstStmtList stmtList;
+start with program;
 
-/*****************/
-/* NON TERMINALS */
-/*****************/
-non terminal AstTypeName		typeName;
-non terminal AstTypeNameList	typeNameListComma;
-non terminal AstTypeNameList	typeNameListSemicolon;
+/**********************************************/
+/* DERIVATION RULES                           */
+/* xleft is the 0-based line of x, hence + 1  */
+/**********************************************/
 
-/***********************/
-/* OPERATOR PRECEDENCE */
-/***********************/
-precedence left EQ;
-precedence left LT;
-precedence left PLUS;
-precedence left MINUS;
-precedence left TIMES;
-precedence left DIVIDE;
+program      ::= dec:d program:p                                {: RESULT = new AstDecList(d, p);    :}
+               | dec:d                                          {: RESULT = new AstDecList(d, null); :}
+               ;
 
-/************************/
-/* START WITH: stmtList */
-/************************/
-start with decList;
+dec          ::= varDec:v                                       {: RESULT = v; :}
+               | funcDec:f                                      {: RESULT = f; :}
+               | classDec:c                                     {: RESULT = c; :}
+               | arrayTypedef:a                                 {: RESULT = a; :}
+               ;
 
-/********************/
-/* DERIVATION RULES */
-/********************/
-decList		::=		dec:d decList:l	{: RESULT = new AstDecList(d,l);    :}
-					| dec:d			{: RESULT = new AstDecList(d,null); :};
+type         ::= TYPE_INT:t                                     {: RESULT = new AstType("int",    tleft + 1); :}
+               | TYPE_STRING:t                                  {: RESULT = new AstType("string", tleft + 1); :}
+               | TYPE_VOID:t                                    {: RESULT = new AstType("void",   tleft + 1); :}
+               | ID:name                                        {: RESULT = new AstType(name,     nameleft + 1); :}
+               ;
 
-dec			::=		varDec:d		{: RESULT = d; :}
-					| funcDec:d		{: RESULT = d; :}
-					| classDec:d	{: RESULT = d; :};
-										
-varDec		::=		ID:type ID:var SEMICOLON	            {: RESULT = new AstDecVar(type,var,null); :}
-					| ID:type ID:var ASSIGN exp:e SEMICOLON {: RESULT = new AstDecVar(type,var,e);    :};
+/* the initial value may be a regular exp or a new-expression */
+varDec       ::= type:t ID:name SEMICOLON                       {: RESULT = new AstDecVar(t, name, null, tleft + 1); :}
+               | type:t ID:name ASSIGN exp:e SEMICOLON          {: RESULT = new AstDecVar(t, name, e,    tleft + 1); :}
+               | type:t ID:name ASSIGN newExp:e SEMICOLON       {: RESULT = new AstDecVar(t, name, e,    tleft + 1); :}
+               ;
 
-funcDec		::=		ID:ret ID:name LPAREN typeNameListComma:tnl RPAREN LBRACE stmtList:body RBRACE
-					{: RESULT = new AstDecFunc(ret,name,tnl,body); :}
-					| ID:ret ID:name LPAREN RPAREN LBRACE stmtList:body RBRACE
-					{: RESULT = new AstDecFunc(ret,name,null,body); :};
+/* params is null for a function with no parameters */
+funcDec      ::= type:t ID:name LPAREN RPAREN LBRACE stmtList:body RBRACE
+                     {: RESULT = new AstDecFunc(t, name, null, body, tleft + 1); :}
+               | type:t ID:name LPAREN paramList:p RPAREN LBRACE stmtList:body RBRACE
+                     {: RESULT = new AstDecFunc(t, name, p,    body, tleft + 1); :}
+               ;
 
-classDec	::=		CLASS ID:name LBRACE typeNameListSemicolon:l RBRACE	{: RESULT = new AstDecClass(name,l); :};
+paramList    ::= type:t ID:name                                 {: RESULT = new AstParamList(new AstParam(t, name, tleft + 1), null); :}
+               | type:t ID:name COMMA paramList:l               {: RESULT = new AstParamList(new AstParam(t, name, tleft + 1), l);    :}
+               ;
 
-stmtList	::=		stmt:s stmtList:l	{: RESULT = new AstStmtList(s,l);    :}
-					| stmt:s			{: RESULT = new AstStmtList(s,null); :};
-					
-stmt		::=		varDec:v                                                    {: RESULT = new AstStmtDecVar(v);       :}
-					| callExp:callExp SEMICOLON									{: RESULT = new AstStmtCall(callExp);    :}
-					| RETURN exp:e SEMICOLON									{: RESULT = new AstStmtReturn(e);        :}
-					| varExp:v ASSIGN exp:e SEMICOLON							{: RESULT = new AstStmtAssign(v,e);      :}
-					| IF    LPAREN exp:cond RPAREN LBRACE stmtList:body RBRACE	{: RESULT = new AstStmtIf(   cond,body); :}
-					| WHILE LPAREN exp:cond RPAREN LBRACE stmtList:body RBRACE	{: RESULT = new AstStmtWhile(cond,body); :};
+classDec     ::= CLASS:c ID:name LBRACE cFieldList:f RBRACE
+                     {: RESULT = new AstDecClass(name, null,   f, cleft + 1); :}
+               | CLASS:c ID:name EXTENDS ID:parent LBRACE cFieldList:f RBRACE
+                     {: RESULT = new AstDecClass(name, parent, f, cleft + 1); :}
+               ;
 
-exp			::=		INT:i			{: RESULT = new AstExpInt(i);    :}
-					| STRING:s		{: RESULT = new AstExpString(s); :}
-					| varExp:v		{: RESULT = v; :}
-					| callExp:e		{: RESULT = e; :}
-					| binopExp:e	{: RESULT = e; :};
+cFieldList   ::= cField:c cFieldList:l                          {: RESULT = new AstDecList(c, l);    :}
+               | cField:c                                       {: RESULT = new AstDecList(c, null); :}
+               ;
 
-varExp		::=		ID:name							{: RESULT = new AstExpVarSimple(name);       :}
-					| varExp:v DOT ID:fieldName		{: RESULT = new AstExpVarField(v,fieldName); :}
-					| varExp:v LBRACK exp:e RBRACK	{: RESULT = new AstExpVarSubscript(v,e);     :};
+cField       ::= varDec:v                                       {: RESULT = v; :}
+               | funcDec:f                                      {: RESULT = f; :}
+               ;
 
-binopExp	::=		exp:e1 PLUS exp:e2		{: RESULT = new AstExpBinop(e1,e2,0); :}
-					| exp:e1 TIMES exp:e2	{: RESULT = new AstExpBinop(e1,e2,1); :}
-					| exp:e1 LT exp:e2		{: RESULT = new AstExpBinop(e1,e2,2); :}
-					| exp:e1 EQ exp:e2		{: RESULT = new AstExpBinop(e1,e2,3); :};
+arrayTypedef ::= ARRAY:a ID:name EQ type:t LBRACK RBRACK SEMICOLON
+                     {: RESULT = new AstDecArrayTypedef(name, t, aleft + 1); :}
+               ;
 
-callExp		::=		ID:funcName LPAREN expListComma:el RPAREN	{: RESULT = new AstExpCall(funcName,el); :};
+stmtList     ::= stmt:s stmtList:l                              {: RESULT = new AstStmtList(s, l);    :}
+               | stmt:s                                         {: RESULT = new AstStmtList(s, null); :}
+               ;
 
-expListComma	::=		exp:e COMMA expListComma:el	{: RESULT = new AstExpList(e,el);   :}
-						| exp:e						{: RESULT = new AstExpList(e,null); :};
+stmt         ::= varDec:v                                       {: RESULT = new AstStmtVarDec(v, vleft + 1);    :}
+               | var:v ASSIGN exp:e SEMICOLON                   {: RESULT = new AstStmtAssign(v, e, vleft + 1); :}
+               | var:v ASSIGN newExp:e SEMICOLON                {: RESULT = new AstStmtAssign(v, e, vleft + 1); :}
+               | RETURN:r SEMICOLON                             {: RESULT = new AstStmtReturn(null, rleft + 1); :}
+               | RETURN:r exp:e SEMICOLON                       {: RESULT = new AstStmtReturn(e,    rleft + 1); :}
+               | callExp:c SEMICOLON                            {: RESULT = new AstStmtCall(c, cleft + 1);      :}
+               | IF:i LPAREN exp:cond RPAREN LBRACE stmtList:body RBRACE
+                     {: RESULT = new AstStmtIf(cond, body, null, ileft + 1); :}
+               | IF:i LPAREN exp:cond RPAREN LBRACE stmtList:body RBRACE ELSE LBRACE stmtList:elseBody RBRACE
+                     {: RESULT = new AstStmtIf(cond, body, elseBody, ileft + 1); :}
+               | WHILE:w LPAREN exp:cond RPAREN LBRACE stmtList:body RBRACE
+                     {: RESULT = new AstStmtWhile(cond, body, wleft + 1); :}
+               ;
 
-typeName				::=		ID:type ID:name									{: RESULT = new AstTypeName(type,name);    :};
-typeNameListComma		::=		typeName:tn COMMA typeNameListComma:tnl			{: RESULT = new AstTypeNameList(tn,tnl);  :}
-								| typeName:tn									{: RESULT = new AstTypeNameList(tn,null); :};
-typeNameListSemicolon	::=		typeName:tn SEMICOLON typeNameListSemicolon:tnl	{: RESULT = new AstTypeNameList(tn,tnl);  :}
-								| typeName:tn SEMICOLON                         {: RESULT = new AstTypeNameList(tn,null); :};
+var          ::= ID:name                                        {: RESULT = new AstVarSimple(name, nameleft + 1);         :}
+               | var:v DOT ID:fieldName                         {: RESULT = new AstVarField(v, fieldName, vleft + 1);     :}
+               | var:v LBRACK exp:e RBRACK                      {: RESULT = new AstVarSubscript(v, e, vleft + 1);         :}
+               ;
 
+/* binary operators rely on the precedence declarations above */
+exp          ::= var:v                                          {: RESULT = new AstExpVar(v, vleft + 1);    :}
+               | LPAREN exp:e RPAREN                            {: RESULT = e;                              :}
+               | callExp:c                                      {: RESULT = c;                              :}
+               | INT:i                                          {: RESULT = new AstExpInt(i,  ileft + 1);   :}
+               | MINUS:m INT:i                                  {: RESULT = new AstExpInt(-i, mleft + 1);   :}
+               | NIL:n                                          {: RESULT = new AstExpNil(nleft + 1);       :}
+               | STRING:s                                       {: RESULT = new AstExpString(s, sleft + 1); :}
+               | exp:e1 PLUS   exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.PLUS,   e1left + 1); :}
+               | exp:e1 MINUS  exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.MINUS,  e1left + 1); :}
+               | exp:e1 TIMES  exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.TIMES,  e1left + 1); :}
+               | exp:e1 DIVIDE exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.DIVIDE, e1left + 1); :}
+               | exp:e1 LT     exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.LT,     e1left + 1); :}
+               | exp:e1 GT     exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.GT,     e1left + 1); :}
+               | exp:e1 EQ     exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.EQ,     e1left + 1); :}
+               | exp:e1 AND    exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.AND,    e1left + 1); :}
+               | exp:e1 OR     exp:e2                           {: RESULT = new AstExpBinop(e1, e2, AstExpBinop.OR,     e1left + 1); :}
+               ;
+
+newExp       ::= NEW:n type:t                                   {: RESULT = new AstExpNew(t, null, nleft + 1); :}
+               | NEW:n type:t LBRACK exp:size RBRACK            {: RESULT = new AstExpNew(t, size, nleft + 1); :}
+               ;
+
+/* object is null for a plain f(...) call, args is null when there are none */
+callExp      ::= ID:f LPAREN RPAREN                             {: RESULT = new AstExpCall(null, f, null, fleft + 1); :}
+               | ID:f LPAREN callExpList:args RPAREN            {: RESULT = new AstExpCall(null, f, args, fleft + 1); :}
+               | var:v DOT ID:f LPAREN RPAREN                   {: RESULT = new AstExpCall(v,    f, null, vleft + 1); :}
+               | var:v DOT ID:f LPAREN callExpList:args RPAREN  {: RESULT = new AstExpCall(v,    f, args, vleft + 1); :}
+               ;
+
+callExpList  ::= exp:e                                          {: RESULT = new AstExpList(e, null); :}
+               | exp:e COMMA callExpList:l                      {: RESULT = new AstExpList(e, l);    :}
+               ;

@@ -1,19 +1,20 @@
 package ast;
 
 import types.*;
+import symboltable.*;
 
 public class AstStmtAssign extends AstStmt
 {
 	/***************/
 	/*  var := exp */
 	/***************/
-	public AstExpVar var;
+	public AstVar var;
 	public AstExp exp;
 
 	/*******************/
 	/*  CONSTRUCTOR(S) */
 	/*******************/
-	public AstStmtAssign(AstExpVar var, AstExp exp)
+	public AstStmtAssign(AstVar var, AstExp exp, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
@@ -26,10 +27,11 @@ public class AstStmtAssign extends AstStmt
 		System.out.print("====================== stmt -> var ASSIGN exp SEMICOLON\n");
 
 		/*******************************/
-		/* COPY INPUT DATA MENBERS ... */
+		/* COPY INPUT DATA MEMBERS ... */
 		/*******************************/
 		this.var = var;
 		this.exp = exp;
+		this.lineNumber = lineNumber;
 	}
 
 	/*********************************************************/
@@ -52,7 +54,7 @@ public class AstStmtAssign extends AstStmt
 		/* PRINT Node to AST GRAPHVIZ DOT file */
 		/***************************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
+				serialNumber,
 			"ASSIGN\nleft := right\n");
 		
 		/****************************************/

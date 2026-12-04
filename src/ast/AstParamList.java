@@ -1,55 +1,54 @@
 package ast;
 
 import types.*;
+import symboltable.*;
 
-public class AstTypeNameList extends AstNode
+public class AstParamList extends AstNode
 {
 	/****************/
 	/* DATA MEMBERS */
 	/****************/
-	public AstTypeName head;
-	public AstTypeNameList tail;
-	
+	public AstParam head;
+	public AstParamList tail;
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstTypeNameList(AstTypeName head, AstTypeNameList tail)
+	public AstParamList(AstParam head, AstParamList tail)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (tail != null) System.out.print("====================== params -> param COMMA params\n");
+		if (tail == null) System.out.print("====================== params -> param             \n");
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.head = head;
 		this.tail = tail;
+		if (head != null) this.lineNumber = head.lineNumber;
 	}
 
 	/******************************************************/
-	/* The printing message for a type name list AST node */
+	/* The printing message for a param list AST node     */
 	/******************************************************/
 	public void printMe()
 	{
-		/**************************************/
-		/* AST NODE TYPE = AST TYPE NAME LIST */
-		/**************************************/
-		System.out.print("AST TYPE NAME LIST\n");
+		System.out.print("AST NODE PARAM LIST\n");
 
-		/*************************************/
-		/* RECURSIVELY PRINT HEAD + TAIL ... */
-		/*************************************/
 		if (head != null) head.printMe();
 		if (tail != null) tail.printMe();
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
 		AstGraphviz.getInstance().logNode(
 				serialNumber,
-			"TYPE-NAME\nLIST\n");
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
+			"PARAM\nLIST\n");
+
 		if (head != null) AstGraphviz.getInstance().logEdge(serialNumber,head.serialNumber);
 		if (tail != null) AstGraphviz.getInstance().logEdge(serialNumber,tail.serialNumber);
 	}

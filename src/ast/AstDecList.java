@@ -1,6 +1,7 @@
 package ast;
 
 import types.*;
+import symboltable.*;
 
 public class AstDecList extends AstNode
 {
@@ -20,8 +21,18 @@ public class AstDecList extends AstNode
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (tail != null) System.out.print("====================== decs -> dec decs\n");
+		if (tail == null) System.out.print("====================== decs -> dec      \n");
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.head = head;
 		this.tail = tail;
+		if (head != null) this.lineNumber = head.lineNumber;
 	}
 
 	/********************************************************/
@@ -29,27 +40,15 @@ public class AstDecList extends AstNode
 	/********************************************************/
 	public void printMe()
 	{
-		/********************************/
-		/* AST NODE TYPE = AST DEC LIST */
-		/********************************/
 		System.out.print("AST NODE DEC LIST\n");
 
-		/*************************************/
-		/* RECURSIVELY PRINT HEAD + TAIL ... */
-		/*************************************/
 		if (head != null) head.printMe();
 		if (tail != null) tail.printMe();
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
 		AstGraphviz.getInstance().logNode(
 				serialNumber,
 			"DEC\nLIST\n");
-				
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
+
 		if (head != null) AstGraphviz.getInstance().logEdge(serialNumber,head.serialNumber);
 		if (tail != null) AstGraphviz.getInstance().logEdge(serialNumber,tail.serialNumber);
 	}

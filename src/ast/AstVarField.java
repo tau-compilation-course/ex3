@@ -1,25 +1,34 @@
 package ast;
 
 import types.*;
+import symboltable.*;
 
-public class AstExpVarField extends AstExpVar
+public class AstVarField extends AstVar
 {
-	public AstExpVar var;
+	public AstVar var;
 	public String fieldName;
 	
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstExpVarField(AstExpVar var, String fieldName)
+	public AstVarField(AstVar var, String fieldName, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
 		System.out.format("====================== var -> var DOT ID( %s )\n",fieldName);
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.var = var;
 		this.fieldName = fieldName;
+		this.lineNumber = lineNumber;
 	}
 
 	/*************************************************/
@@ -30,24 +39,25 @@ public class AstExpVarField extends AstExpVar
 		/*********************************/
 		/* AST NODE TYPE = AST FIELD VAR */
 		/*********************************/
-		System.out.format("FIELD\nNAME\n(___.%s)\n",fieldName);
+		System.out.print("AST NODE FIELD VAR\n");
 
 		/**********************************************/
 		/* RECURSIVELY PRINT VAR, then FIELD NAME ... */
 		/**********************************************/
 		if (var != null) var.printMe();
+		System.out.format("FIELD NAME( %s )\n",fieldName);
 
-		/**********************************/
-		/* PRINT to AST GRAPHVIZ DOT file */
-		/**********************************/
+		/***************************************/
+		/* PRINT Node to AST GRAPHVIZ DOT file */
+		/***************************************/
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("FIELD\nVAR\n___.%s",fieldName));
-
+				serialNumber,
+			String.format("FIELD\nVAR\n...->%s",fieldName));
+		
 		/****************************************/
 		/* PRINT Edges to AST GRAPHVIZ DOT file */
 		/****************************************/
-		if (var  != null) AstGraphviz.getInstance().logEdge(serialNumber,var.serialNumber);
+		if (var != null) AstGraphviz.getInstance().logEdge(serialNumber,var.serialNumber);
 	}
 
 	public Type semantMe()

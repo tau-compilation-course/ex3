@@ -5,54 +5,58 @@ import symboltable.*;
 
 public class AstDecClass extends AstDec
 {
-	/********/
-	/* NAME */
-	/********/
+	/******************************************************/
+	/* class name [extends parentName] { fields }         */
+	/* parentName is null when there is no EXTENDS        */
+	/* fields contains AstDecVar / AstDecFunc nodes       */
+	/******************************************************/
 	public String name;
+	public String parentName;
+	public AstDecList fields;
 
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public AstTypeNameList dataMembers;
-	
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstDecClass(String name, AstTypeNameList dataMembers)
+	public AstDecClass(String name, String parentName, AstDecList fields, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
-	
+
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		if (parentName == null) System.out.format("====================== classDec -> CLASS ID( %s ) { cFields }\n", name);
+		if (parentName != null) System.out.format("====================== classDec -> CLASS ID( %s ) EXTENDS ID( %s ) { cFields }\n", name, parentName);
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
 		this.name = name;
-		this.dataMembers = dataMembers;
+		this.parentName = parentName;
+		this.fields = fields;
+		this.lineNumber = lineNumber;
 	}
 
-	/*********************************************************/
-	/* The printing message for a class declaration AST node */
-	/*********************************************************/
+	/****************************************************/
+	/* The printing message for a class dec AST node    */
+	/****************************************************/
 	public void printMe()
 	{
-		/*************************************/
-		/* RECURSIVELY PRINT HEAD + TAIL ... */
-		/*************************************/
-		System.out.format("CLASS DEC = %s\n",name);
-		if (dataMembers != null) dataMembers.printMe();
-		
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
+		System.out.format("AST NODE CLASS DEC( %s )\n", name);
+
+		if (fields != null) fields.printMe();
+
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("CLASS\n%s",name));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		AstGraphviz.getInstance().logEdge(serialNumber, dataMembers.serialNumber);
+				serialNumber,
+			parentName == null ?
+				String.format("CLASS\nDEC\n(%s)", name) :
+				String.format("CLASS\nDEC\n(%s extends %s)", name, parentName));
+
+		if (fields != null) AstGraphviz.getInstance().logEdge(serialNumber,fields.serialNumber);
 	}
-	
+
 	public Type semantMe()
 	{	
 		/*************************/
@@ -63,7 +67,9 @@ public class AstDecClass extends AstDec
 		/***************************/
 		/* [2] Semant Data Members */
 		/***************************/
-		TypeClass t = new TypeClass(null,name, dataMembers.semantMe());
+		// TODO: collect the data members into a TypeList (fields is an AstDecList here)
+		if (fields != null) fields.semantMe();
+		TypeClass t = new TypeClass(null,name,null);
 
 		/*****************/
 		/* [3] End Scope */

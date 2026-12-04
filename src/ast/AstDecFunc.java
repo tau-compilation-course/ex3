@@ -5,62 +5,58 @@ import symboltable.*;
 
 public class AstDecFunc extends AstDec
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public String returnTypeName;
+	/*************************************************/
+	/* returnType name ( params ) { body }           */
+	/* params is null when there are no parameters   */
+	/*************************************************/
+	public AstType returnType;
 	public String name;
-	public AstTypeNameList params;
+	public AstParamList params;
 	public AstStmtList body;
-	
+
 	/******************/
 	/* CONSTRUCTOR(S) */
 	/******************/
-	public AstDecFunc(
-		String returnTypeName,
-		String name,
-		AstTypeNameList params,
-		AstStmtList body)
+	public AstDecFunc(AstType returnType, String name, AstParamList params, AstStmtList body, int lineNumber)
 	{
 		/******************************/
 		/* SET A UNIQUE SERIAL NUMBER */
 		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
 
-		this.returnTypeName = returnTypeName;
+		/***************************************/
+		/* PRINT CORRESPONDING DERIVATION RULE */
+		/***************************************/
+		System.out.format("====================== funcDec -> type ID( %s ) ( params ) { stmtList }\n", name);
+
+		/*******************************/
+		/* COPY INPUT DATA MEMBERS ... */
+		/*******************************/
+		this.returnType = returnType;
 		this.name = name;
 		this.params = params;
 		this.body = body;
+		this.lineNumber = lineNumber;
 	}
 
-	/************************************************************/
-	/* The printing message for a function declaration AST node */
-	/************************************************************/
+	/*******************************************************/
+	/* The printing message for a function dec AST node    */
+	/*******************************************************/
 	public void printMe()
 	{
-		/*************************************************/
-		/* AST NODE TYPE = AST NODE FUNCTION DECLARATION */
-		/*************************************************/
-		System.out.format("FUNC(%s):%s\n",name,returnTypeName);
+		System.out.format("AST NODE FUNC DEC( %s )\n", name);
 
-		/***************************************/
-		/* RECURSIVELY PRINT params + body ... */
-		/***************************************/
-		if (params != null) params.printMe();
-		if (body   != null) body.printMe();
-		
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
+		if (returnType != null) returnType.printMe();
+		if (params     != null) params.printMe();
+		if (body       != null) body.printMe();
+
 		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("FUNC(%s)\n:%s\n",name,returnTypeName));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (params != null) AstGraphviz.getInstance().logEdge(serialNumber,params.serialNumber);
-		if (body   != null) AstGraphviz.getInstance().logEdge(serialNumber,body.serialNumber);
+				serialNumber,
+			String.format("FUNC\nDEC\n(%s)", name));
+
+		if (returnType != null) AstGraphviz.getInstance().logEdge(serialNumber,returnType.serialNumber);
+		if (params     != null) AstGraphviz.getInstance().logEdge(serialNumber,params.serialNumber);
+		if (body       != null) AstGraphviz.getInstance().logEdge(serialNumber,body.serialNumber);
 	}
 
 	public Type semantMe()
@@ -72,7 +68,7 @@ public class AstDecFunc extends AstDec
 		/*******************/
 		/* [0] return type */
 		/*******************/
-		returnType = SymbolTable.getInstance().find(returnTypeName);
+		returnType = SymbolTable.getInstance().find(this.returnType.name);
 		if (returnType == null)
 		{
 			System.out.format(">> ERROR [%d:%d] non existing return type %s\n",6,6,returnType);				
@@ -86,12 +82,12 @@ public class AstDecFunc extends AstDec
 		/***************************/
 		/* [2] Semant Input Params */
 		/***************************/
-		for (AstTypeNameList it = params; it  != null; it = it.tail)
+		for (AstParamList it = params; it  != null; it = it.tail)
 		{
-			t = SymbolTable.getInstance().find(it.head.type);
+			t = SymbolTable.getInstance().find(it.head.type.name);
 			if (t == null)
 			{
-				System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,it.head.type);				
+				System.out.format(">> ERROR [%d:%d] non existing type %s\n",2,2,it.head.type.name);				
 			}
 			else
 			{
@@ -120,5 +116,4 @@ public class AstDecFunc extends AstDec
 		/************************************************************/
 		return null;		
 	}
-	
 }
