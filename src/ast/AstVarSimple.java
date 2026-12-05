@@ -52,6 +52,23 @@ public class AstVarSimple extends AstVar
 
 	public Type semantMe()
 	{
-		return SymbolTable.getInstance().find(name);
+		Type varType = SymbolTable.getInstance().find(name);
+		// Verify variable exists in some accessible scope 
+		if (varType == null)
+		{
+			throw new SemanticException(lineNumber);
+		}
+		// Verify identifier is not a function or void 
+		if (varType instanceof TypeFunction || varType instanceof TypeVoid)
+		{
+			throw new SemanticException(lineNumber);
+		}
+		// Verify identifier is not a type definition name such as a class or array
+		if (varType.name != null && varType.name.equals(name))
+		{
+			throw new SemanticException(lineNumber);
+		}
+
+		return varType;
 	}
 }
