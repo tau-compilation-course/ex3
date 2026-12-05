@@ -1,5 +1,8 @@
 package ast;
 
+import types.*;
+import symboltable.*;
+
 public class AstExpNil extends AstExp
 {
 	/******************/
@@ -30,5 +33,10 @@ public class AstExpNil extends AstExp
 		AstGraphviz.getInstance().logNode(
 				serialNumber,
 			"NIL");
+	}
+
+	public Type semantMe()
+	{
+		return TypeNil.getInstance();
 	}
 }
