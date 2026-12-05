@@ -13,7 +13,7 @@ public class Main
 		Symbol s;
 		AstDecList ast;
 		FileReader fileReader;
-		PrintWriter fileWriter;
+		PrintWriter fileWriter = null;
 		String inputFileName = argv[0];
 		String outputFileName = argv[1];
 		
@@ -54,17 +54,30 @@ public class Main
 			/**************************/
 			ast.semantMe();
 			
+			/***********************************/
+			/* [8] Write OK to the output file */
+			/***********************************/
+			fileWriter.print("OK");
+			
 			/*************************/
-			/* [8] Close output file */
+			/* [9] Close output file */
 			/*************************/
 			fileWriter.close();
 
-			/*************************************/
-			/* [9] Finalize AST GRAPHIZ DOT file */
-			/*************************************/
+			/**************************************/
+			/* [10] Finalize AST GRAPHIZ DOT file */
+			/**************************************/
 			AstGraphviz.getInstance().finalizeFile();
     	}
 			     
+		catch (SemanticException e)
+		{
+			if (fileWriter != null)
+			{
+				fileWriter.print("ERROR(" + e.lineNumber + ")");
+				fileWriter.close();
+			}
+		}
 		catch (Exception e)
 		{
 			e.printStackTrace();

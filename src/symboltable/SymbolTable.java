@@ -98,6 +98,25 @@ public class SymbolTable
 		return null;
 	}
 
+	/********************************************************/
+	/* Find element with name in the current scope only ... */
+	/********************************************************/
+	public Type findInCurrentScope(String name)
+	{
+		SymbolTableEntry currentEntry = top;
+
+		while (currentEntry != null && !currentEntry.name.equals("SCOPE-BOUNDARY"))
+		{
+			if (name.equals(currentEntry.name))
+			{
+				return currentEntry.type;
+			}
+			currentEntry = currentEntry.prevtop;
+		}
+
+		return null;
+	}
+
 	/***************************************************************************/
 	/* begine scope = Enter the <SCOPE-BOUNDARY> element to the data structure */
 	/***************************************************************************/
