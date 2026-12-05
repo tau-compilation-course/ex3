@@ -73,32 +73,37 @@ public class AstVarField extends AstVar
 		/*********************************/
 		/* [2] Make sure type is a class */
 		/*********************************/
-		if (t.isClass() == false)
+		if (t == null || t.isClass() == false)
 		{
-			System.out.format(">> ERROR [%d:%d] access %s field of a non-class variable\n",6,6,fieldName);
-			System.exit(0);
+			throw new SemanticException(lineNumber);
 		}
 		else
 		{
 			tc = (TypeClass) t;
 		}
 		
-		/************************************/
-		/* [3] Look for fiedlName inside tc */
-		/************************************/
-		for (TypeList it = tc.dataMembers; it != null; it=it.tail)
+		/********************************************************/
+		/* [3] Look for fieldName inside tc or its superclasses */
+		/********************************************************/
+		for (TypeClass curr = tc; curr != null; curr = curr.father)
 		{
-			if (it.head.name == fieldName)
+			for (TypeList it = curr.dataMembers; it != null; it = it.tail)
 			{
-				return it.head;
+				if (it.head != null && it.head.name != null && it.head.name.equals(fieldName))
+				{
+					/* Return field type if member is a field, reject if it is a method */
+					if (it.head instanceof TypeClassVarDec)
+					{
+						return ((TypeClassVarDec) it.head).t;
+					}
+					throw new SemanticException(lineNumber);
+				}
 			}
 		}
 		
 		/*********************************************/
 		/* [4] fieldName does not exist in class var */
 		/*********************************************/
-		System.out.format(">> ERROR [%d:%d] field %s does not exist in class\n",6,6,fieldName);							
-		System.exit(0);
-		return null;
+		throw new SemanticException(lineNumber);
 	}
 }
